@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="uk" class="h-full scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Щедрик — Сучасний Універмаг</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display for Serifs, Plus Jakarta Sans for Body -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        coffee: {
+                            50: '#FAF6F0',
+                            100: '#F3EFE9',
+                            200: '#E6DEC9',
+                            300: '#D7CCC8',
+                            400: '#BCAAA4',
+                            500: '#8D6E63',
+                            600: '#795548',
+                            700: '#5D4037',
+                            800: '#4E342E',
+                            900: '#3E2723',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF6F0;
+            color: #3E2723;
+        }
+        /* Glassmorphism & Soft shadows matching Y2K / Soft Clean aesthetic */
+        .glass-nav {
+            background: rgba(250, 246, 240, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(215, 204, 200, 0.5);
+        }
+        .soft-shadow {
+            box-shadow: 0 10px 30px -10px rgba(93, 64, 55, 0.08);
+        }
+        .soft-shadow-hover:hover {
+            box-shadow: 0 20px 40px -15px rgba(93, 64, 55, 0.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF6F0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D7CCC8;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #BCAAA4;
+        }
+        /* Bouncing animation for cart */
+        @keyframes bounce-cart {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2) translateY(-4px); }
+        }
+        .bounce-active {
+            animation: bounce-cart 0.4s ease-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen antialiased text-coffee-900 font-sans">
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- HEADER / NAVIGATION -->
+    <header class="sticky top-0 z-40 glass-nav transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <a href="#/" onclick="navigateTo('#/')" class="flex flex-col items-center select-none">
+                <span class="font-serif text-2xl font-bold tracking-wider text-coffee-900 uppercase">Щедрик</span>
+                <span class="text-[10px] tracking-[0.3em] uppercase text-coffee-500 font-light -mt-1">online</span>
+            </a>
+
+            <!-- Nav Links -->
+            <nav class="hidden md:flex space-x-8 text-xs font-semibold tracking-widest">
+                <a href="#/" onclick="navigateTo('#/')" class="text-coffee-900 hover:text-coffee-600 transition-colors uppercase">Головна</a>
+                <a href="#/catalog" onclick="navigateTo('#/catalog')" class="text-coffee-900 hover:text-coffee-600 transition-colors uppercase">Каталог</a>
+                <a href="#/catalog?category=all" id="nav-dropdown-btn" class="text-coffee-900 hover:text-coffee-600 transition-colors uppercase relative group flex items-center gap-1">
+                    Категорії
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                    </svg>
+                    <!-- Dropdown Menu -->
+                    <div class="absolute left-0 top-full mt-2 w-56 bg-white border border-coffee-200 rounded-xl py-2 soft-shadow opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-200">
+                        <button onclick="filterByCategoryNav('Рибальські пристосування')" class="w-full text-left px-4 py-2 text-xs text-coffee-800 hover:bg-coffee-50 transition-colors font-medium">Рибальські пристосування</button>
+                        <button onclick="filterByCategoryNav('Побутова хімія')" class="w-full text-left px-4 py-2 text-xs text-coffee-800 hover:bg-coffee-50 transition-colors font-medium">Побутова хімія</button>
+                        <button onclick="filterByCategoryNav('Побутова техніка')" class="w-full text-left px-4 py-2 text-xs text-coffee-800 hover:bg-coffee-50 transition-colors font-medium">Побутова техніка</button>
+                        <button onclick="filterByCategoryNav('Електроприлади')" class="w-full text-left px-4 py-2 text-xs text-coffee-800 hover:bg-coffee-50 transition-colors font-medium">Електроприлади та електроніка</button>
+                        <button onclick="filterByCategoryNav('Одяг')" class="w-full text-left px-4 py-2 text-xs text-coffee-800 hover:bg-coffee-50 transition-colors font-medium">Одяг</button>
+                    </div>
+                </a>
+            </nav>
+
+            <!-- Actions Area -->
+            <div class="flex items-center space-x-4">
+                <!-- User Account Status / Dynamic Greeting -->
+                <div id="user-nav-status" class="text-xs font-semibold text-coffee-700 hidden lg:block bg-coffee-100 px-3 py-1.5 rounded-full border border-coffee-200/50">
+                    Гість
+                </div>
+                
+                <!-- Auth Toggle Icon -->
+                <button onclick="toggleAuthModal()" class="p-2 text-coffee-900 hover:text-coffee-600 transition-colors relative" title="Кабінет">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 01-7.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                    </svg>
+                </button>
+
+                <!-- Cart Icon -->
+                <button id="cart-btn" onclick="toggleCartDrawer()" class="p-2 text-coffee-900 hover:text-coffee-600 transition-colors relative" title="Кошик">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                    </svg>
+                    <span id="cart-badge" class="absolute top-1 right-1 bg-coffee-800 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold hidden transition-transform scale-100">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN VIEW CONTAINER -->
+    <main class="flex-grow">
+        <!-- 1. HOME PAGE VIEW -->
+        <div id="view-home" class="page-view hidden">
+            <!-- Hero Section -->
+            <section class="relative bg-coffee-100 py-28 px-6 md:px-12 text-center overflow-hidden border-b border-coffee-200">
+                <div class="max-w-4xl mx-auto relative z-10 flex flex-col items-center">
+                    <span class="text-[11px] uppercase tracking-[0.25em] text-coffee-600 mb-4 font-bold">Багатофункціональний універмаг</span>
+                    <h1 class="font-serif text-4xl sm:text-6xl text-coffee-950 font-bold mb-6 leading-tight">Щедрий вибір для кожного дому</h1>
+                    <p class="text-coffee-800 text-sm sm:text-base mb-8 max-w-xl font-light leading-relaxed">
+                        П'ять спеціалізованих департаментів з ексклюзивними пропозиціями: від якісного одягу та сучасної побутової техніки до рибальського приладдя та побутової хімії.
+                    </p>
+                    <div class="flex flex-wrap gap-4 justify-center">
+                        <button onclick="navigateTo('#/catalog')" class="px-8 py-3.5 bg-coffee-900 text-white text-xs tracking-widest rounded-full hover:bg-coffee-800 transition-all font-semibold soft-shadow duration-300">
+                            ПЕРЕЙТИ ДО КАТАЛОГУ
+                        </button>
+                    </div>
+                </div>
+                <!-- Abstract gradients reflecting the Y2K / Soft Clean aesthetic -->
+                <div class="absolute -top-12 -left-12 w-64 h-64 bg-coffee-200/50 rounded-full blur-3xl opacity-60"></div>
+                <div class="absolute -bottom-20 -right-20 w-80 h-80 bg-coffee-300/40 rounded-full blur-3xl opacity-50"></div>
+            </section>
+
+            <!-- Department Selector Cards -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="text-center mb-12">
+                    <span class="text-[10px] uppercase tracking-wider text-coffee-600 block mb-1">Оберіть напрямок</span>
+                    <h2 class="font-serif text-3xl font-bold text-coffee-950">Наші департаменти</h2>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <button onclick="filterByCategoryNav('Рибальські пристосування')" class="bg-white p-6 rounded-2xl border border-coffee-200/60 hover:border-coffee-400 text-center transition-all group soft-shadow-hover">
+                        <div class="w-10 h-10 bg-coffee-100 rounded-full flex items-center justify-center mx-auto mb-3 text-coffee-800 group-hover:scale-110 transition-transform">⚓</div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-coffee-900 block">Рибальство</span>
+                    </button>
+                    <button onclick="filterByCategoryNav('Побутова хімія')" class="bg-white p-6 rounded-2xl border border-coffee-200/60 hover:border-coffee-400 text-center transition-all group soft-shadow-hover">
+                        <div class="w-10 h-10 bg-coffee-100 rounded-full flex items-center justify-center mx-auto mb-3 text-coffee-800 group-hover:scale-110 transition-transform">🧼</div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-coffee-900 block">Поб. хімія</span>
+                    </button>
+                    <button onclick="filterByCategoryNav('Побутова техніка')" class="bg-white p-6 rounded-2xl border border-coffee-200/60 hover:border-coffee-400 text-center transition-all group soft-shadow-hover">
+                        <div class="w-10 h-10 bg-coffee-100 rounded-full flex items-center justify-center mx-auto mb-3 text-coffee-800 group-hover:scale-110 transition-transform">🔌</div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-coffee-900 block">Поб. техніка</span>
+                    </button>
+                    <button onclick="filterByCategoryNav('Електроприлади')" class="bg-white p-6 rounded-2xl border border-coffee-200/60 hover:border-coffee-400 text-center transition-all group soft-shadow-hover">
+                        <div class="w-10 h-10 bg-coffee-100 rounded-full flex items-center justify-center mx-auto mb-3 text-coffee-800 group-hover:scale-110 transition-transform">💻</div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-coffee-900 block">Електроніка</span>
+                    </button>
+                    <button onclick="filterByCategoryNav('Одяг')" class="bg-white p-6 rounded-2xl border border-coffee-200/60 hover:border-coffee-400 text-center transition-all group soft-shadow-hover col-span-2 md:col-span-1">
+                        <div class="w-10 h-10 bg-coffee-100 rounded-full flex items-center justify-center mx-auto mb-3 text-coffee-800 group-hover:scale-110 transition-transform">🧥</div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-coffee-900 block">Одяг</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Featured Showcase Grid -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-coffee-100">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-10 gap-4">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-wider text-coffee-600 block mb-1">Актуальні пропозиції</span>
+                        <h2 class="font-serif text-3xl font-bold text-coffee-950">Популярні товари</h2>
+                    </div>
+                    <a href="#/catalog" onclick="navigateTo('#/catalog')" class="text-xs uppercase tracking-widest text-coffee-900 border-b border-coffee-900 pb-1 font-bold hover:text-coffee-600 hover:border-coffee-600 transition-colors">
+                        Дивитися весь каталог
+                    </a>
+                </div>
+                <!-- Featured dynamic list -->
+                <div id="home-featured-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"></div>
+            </section>
+
+            <!-- Modern Trust & Details banner -->
+            <section class="bg-coffee-50 border-y border-coffee-200 py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    <div class="p-4 flex flex-col items-center">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center soft-shadow mb-4 text-lg">🛡️</div>
+                        <span class="font-serif text-lg font-bold text-coffee-950 block mb-2">Надійні постачальники</span>
+                        <p class="text-xs text-coffee-700 font-light leading-relaxed max-w-xs">Ретельно відбираємо кожен товар у наш каталог для вашої повної впевненості у якості.</p>
+                    </div>
+                    <div class="p-4 flex flex-col items-center">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center soft-shadow mb-4 text-lg">📦</div>
+                        <span class="font-serif text-lg font-bold text-coffee-950 block mb-2">Зручна доставка</span>
+                        <p class="text-xs text-coffee-700 font-light leading-relaxed max-w-xs">Ми працюємо з провідними операторами «Нова Пошта» та «Укрпошта» по всій території України.</p>
+                    </div>
+                    <div class="p-4 flex flex-col items-center">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center soft-shadow mb-4 text-lg">💬</div>
+                        <span class="font-serif text-lg font-bold text-coffee-950 block mb-2">Професійна підтримка</span>
+                        <p class="text-xs text-coffee-700 font-light leading-relaxed max-w-xs">Менеджер відповість на будь-яке запитання та допоможе визначитися з вибором.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Elegant Contact Form & Channels -->
+            <section class="max-w-3xl mx-auto px-6 py-20">
+                <div class="text-center mb-12">
+                    <span class="text-[10px] uppercase tracking-wider text-coffee-600 block mb-1">Зворотний зв'язок</span>
+                    <h2 class="font-serif text-3xl font-bold text-coffee-950">Запитайте менеджера</h2>
+                </div>
+                <form id="contact-form" onsubmit="handleContactSubmit(event)" class="space-y-6 bg-white p-8 rounded-3xl border border-coffee-200/60 soft-shadow">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-semibold mb-2">Ваше ім'я</label>
+                            <input type="text" id="contact-name" required class="w-full px-4 py-3 bg-coffee-50 border border-coffee-200/50 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500 transition-colors" placeholder="Марко">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-semibold mb-2">Телефон</label>
+                            <input type="tel" id="contact-phone" required class="w-full px-4 py-3 bg-coffee-50 border border-coffee-200/50 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500 transition-colors" placeholder="+380">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-semibold mb-2">Ваше запитання</label>
+                        <textarea id="contact-message" rows="4" required class="w-full px-4 py-3 bg-coffee-50 border border-coffee-200/50 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500 transition-colors" placeholder="Опишіть, будь ласка, що саме вас цікавить..."></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white text-xs uppercase tracking-widest rounded-xl font-bold transition-colors">
+                        Надіслати повідомлення
+                    </button>
+                </form>
+
+                <!-- Social media icons block -->
+                <div class="flex justify-center items-center gap-6 mt-12">
+                    <span class="text-xs text-coffee-600 tracking-wider">Ми в соцмережах:</span>
+                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs text-coffee-800 hover:text-coffee-600 font-bold tracking-wide transition-colors">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                        Instagram
+                    </a>
+                    <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 text-xs text-coffee-800 hover:text-coffee-600 font-bold tracking-wide transition-colors">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.24-.213-.054-.333-.373-.12l-6.87 4.326-2.962-.924c-.643-.204-.658-.643.136-.953l11.57-4.46c.537-.204.994.12.83 1.08z"/></svg>
+                        Telegram
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- 2. CATALOG VIEW -->
+        <div id="view-catalog" class="page-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <!-- Header Catalog -->
+            <div class="text-center mb-10">
+                <span class="text-[10px] uppercase tracking-[0.2em] text-coffee-600 block mb-1">Спеціалізований Асортимент</span>
+                <h1 class="font-serif text-4xl font-bold text-coffee-950">Каталог товарів</h1>
+            </div>
+
+            <!-- Filter Controls & Search -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 pb-6 border-b border-coffee-100">
+                <!-- Category Tabs -->
+                <div id="category-filters" class="flex flex-wrap gap-2">
+                    <!-- Dynamic department tags render here -->
+                </div>
+                <!-- Search input -->
+                <div class="relative max-w-xs w-full">
+                    <input type="text" id="catalog-search" oninput="filterProducts()" placeholder="Шукати за назвою..." class="w-full pl-10 pr-4 py-2 bg-white border border-coffee-200 rounded-full text-xs focus:outline-none focus:border-coffee-500 transition-colors">
+                    <svg class="w-4 h-4 text-coffee-500 absolute left-3.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Dynamic Catalog Grid -->
+            <div id="catalog-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"></div>
+        </div>
+
+        <!-- 3. ADMIN DASHBOARD VIEW (Access code: 5993) -->
+        <div id="view-admin" class="page-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-coffee-200 pb-6 mb-10 gap-4">
+                <div>
+                    <h1 class="font-serif text-3xl font-bold text-coffee-950">Панель Управління</h1>
+                    <p class="text-xs text-coffee-600 font-light">Керування товарами, цінами та замовленнями вашого магазину.</p>
+                </div>
+                <button onclick="logoutAdmin()" class="px-5 py-2.5 bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 rounded-xl text-xs font-bold tracking-widest transition-all">
+                    ВИЙТИ З ПАНЕЛІ
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                <!-- Add New Product Column -->
+                <div class="space-y-8">
+                    <div class="bg-white p-6 rounded-3xl border border-coffee-200/60 soft-shadow">
+                        <h2 class="font-serif text-xl font-bold text-coffee-950 mb-6">Додати новий товар</h2>
+                        <form id="add-product-form" onsubmit="handleAddProductSubmit(event)" class="space-y-5">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Назва товару</label>
+                                <input type="text" id="admin-new-name" required class="w-full px-3.5 py-2 bg-coffee-50 border border-coffee-200 rounded-xl text-xs text-coffee-950 focus:outline-none focus:border-coffee-500" placeholder="Кава Колумбія Медельїн">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Категорія (Департамент)</label>
+                                <select id="admin-new-category" required class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-xs text-coffee-950 focus:outline-none focus:border-coffee-500">
+                                    <option value="Рибальські пристосування">Рибальські пристосування</option>
+                                    <option value="Побутова хімія">Побутова хімія</option>
+                                    <option value="Побутова техніка">Побутова техніка</option>
+                                    <option value="Електроприлади">Електроприлади</option>
+                                    <option value="Одяг">Одяг</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Ціна (UAH)</label>
+                                <input type="number" id="admin-new-price" required min="1" class="w-full px-3.5 py-2 bg-coffee-50 border border-coffee-200 rounded-xl text-xs text-coffee-950 focus:outline-none focus:border-coffee-500" placeholder="280">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Посилання на зображення (URL)</label>
+                                <input type="url" id="admin-new-image" class="w-full px-3.5 py-2 bg-coffee-50 border border-coffee-200 rounded-xl text-xs text-coffee-950 focus:outline-none focus:border-coffee-500" placeholder="https://images.unsplash.com/...">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Статус наявності</label>
+                                <select id="admin-new-status" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-xs text-coffee-950 focus:outline-none focus:border-coffee-500">
+                                    <option value="instock">В наявності (Зелений маркер)</option>
+                                    <option value="lowstock">Закінчується (Жовтий маркер)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white text-xs uppercase tracking-widest rounded-xl font-bold transition-colors">
+                                СТВОРТИ ТОВАР
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Products Table Area & Recent orders column -->
+                <div class="lg:col-span-2 space-y-8">
+                    <!-- Products inventory tracking -->
+                    <div class="bg-white p-6 rounded-3xl border border-coffee-200/60 soft-shadow">
+                        <h2 class="font-serif text-xl font-bold text-coffee-950 mb-6">Наявний асортимент</h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse min-w-[500px]">
+                                <thead>
+                                    <tr class="border-b border-coffee-100 text-[10px] text-coffee-600 uppercase tracking-widest font-bold">
+                                        <th class="py-3 px-2">Фото</th>
+                                        <th class="py-3 px-2">Назва / Категорія</th>
+                                        <th class="py-3 px-2">Статус</th>
+                                        <th class="py-3 px-2">Редагувати ціну</th>
+                                        <th class="py-3 px-2 text-right">Дії</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-products-table" class="divide-y divide-coffee-50 text-xs text-coffee-800">
+                                    <!-- Dynamic rows loaded from stored state -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Client orders review list -->
+                    <div class="bg-white p-6 rounded-3xl border border-coffee-200/60 soft-shadow">
+                        <h2 class="font-serif text-xl font-bold text-coffee-950 mb-6">Останні замовлення клієнтів</h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse min-w-[550px]">
+                                <thead>
+                                    <tr class="border-b border-coffee-100 text-[10px] text-coffee-600 uppercase tracking-widest font-bold">
+                                        <th class="py-3 px-2">Отримувач</th>
+                                        <th class="py-3 px-2">Телефон</th>
+                                        <th class="py-3 px-2">Перевізник</th>
+                                        <th class="py-3 px-2">Товари та вартість</th>
+                                        <th class="py-3 px-2 text-right">Статус сплати</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-orders-table" class="divide-y divide-coffee-50 text-xs text-coffee-800">
+                                    <!-- Dynamic order tracking database logs -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-coffee-900 text-coffee-100 border-t border-coffee-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+                <!-- Branding -->
+                <div class="space-y-4">
+                    <span class="font-serif text-2xl font-bold tracking-wider text-white uppercase block">Щедрик</span>
+                    <p class="text-xs text-coffee-300 font-light leading-relaxed">
+                        Преміальний маркетплейс із широким асортиментом спеціалізованих товарів для вашого побуту, активного відпочинку та гардеробу.
+                    </p>
+                </div>
+
+                <!-- Structural Navigation links -->
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-white block mb-4">Навігація</span>
+                    <ul class="space-y-2.5 text-xs text-coffee-300">
+                        <li><a href="#/" onclick="navigateTo('#/')" class="hover:text-white transition-colors">Головна</a></li>
+                        <li><a href="#/catalog" onclick="navigateTo('#/catalog')" class="hover:text-white transition-colors">Каталог товарів</a></li>
+                    </ul>
+                </div>
+
+                <!-- Store Support Channels info -->
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-white block mb-4">Зв'язок</span>
+                    <ul class="space-y-2.5 text-xs text-coffee-300 font-light">
+                        <li>Адреса: м. Київ, площа Українських Героїв, 2</li>
+                        <li>Телефон: +380 99 123 4567</li>
+                        <li>Email: info@shchedryk.ua</li>
+                    </ul>
+                </div>
+
+                <!-- Admin restricted section entry block -->
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-white block mb-4">Управління</span>
+                    <p class="text-[11px] text-coffee-400 mb-4 font-light leading-relaxed">Вхід у кабінет адміністратора захищений PIN-кодом.</p>
+                    <button onclick="requestAdminAccess()" class="px-4 py-2 bg-coffee-800 hover:bg-coffee-700 text-coffee-100 border border-coffee-700 hover:border-coffee-500 rounded-lg text-[10px] tracking-widest font-bold transition-all">
+                        ADMIN PANEL
+                    </button>
+                </div>
+            </div>
+
+            <div class="border-t border-coffee-800/80 mt-12 pt-6 text-center text-[11px] text-coffee-400">
+                &copy; 2026 Онлайн-Маркет "Щедрик". Усі права захищено.
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- MODAL: AUTHENTICATION (LOGIN / REGISTER) -->
+    <div id="modal-auth" class="fixed inset-0 bg-coffee-950/40 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white max-w-md w-full mx-4 rounded-3xl border border-coffee-200 p-8 soft-shadow relative transition-transform duration-300 scale-95">
+            <button onclick="toggleAuthModal()" class="absolute top-5 right-5 text-coffee-400 hover:text-coffee-900 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- Auth Switch tabs -->
+            <div class="flex border-b border-coffee-100 mb-6">
+                <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 pb-3 text-center text-xs font-bold tracking-widest border-b-2 border-coffee-900 text-coffee-900 transition-all">ВХІД</button>
+                <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 pb-3 text-center text-xs font-bold tracking-widest border-b-2 border-transparent text-coffee-400 hover:text-coffee-700 transition-all">РЕЄСТРАЦІЯ</button>
+            </div>
+
+            <!-- Client Login Action Form -->
+            <form id="form-login" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Електронна пошта</label>
+                    <input type="email" id="login-email" required class="w-full px-4 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Пароль</label>
+                    <input type="password" id="login-password" required class="w-full px-4 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500">
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white text-xs uppercase tracking-widest rounded-xl font-bold transition-colors">
+                    Авторизуватися
+                </button>
+            </form>
+
+            <!-- Client Registration Action Form -->
+            <form id="form-register" onsubmit="handleRegisterSubmit(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Ім'я та прізвище</label>
+                    <input type="text" id="reg-name" required class="w-full px-4 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500" placeholder="Ярослав Мудрий">
+                </div>
+                <div>
+                    <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Телефон</label>
+                    <input type="tel" id="reg-phone" required class="w-full px-4 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500" placeholder="+380">
+                </div>
+                <div>
+                    <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Електронна пошта</label>
+                    <input type="email" id="reg-email" required class="w-full px-4 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500" placeholder="example@mail.com">
+                </div>
+                <div>
+                    <label class="block text-[11px] uppercase tracking-wider text-coffee-700 font-bold mb-1.5">Пароль</label>
+                    <input type="password" id="reg-password" required class="w-full px-4 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm text-coffee-950 focus:outline-none focus:border-coffee-500">
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white text-xs uppercase tracking-widest rounded-xl font-bold transition-colors">
+                    Створити кабінет
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- DRAWER: SHOPPING CART -->
+    <div id="drawer-cart" class="fixed inset-0 z-50 overflow-hidden hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 overflow-hidden">
+            <!-- Overlay Backdrop -->
+            <div onclick="toggleCartDrawer()" class="absolute inset-0 bg-coffee-950/40 backdrop-blur-sm transition-opacity" aria-hidden="true"></div>
+
+            <div class="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+                <div class="pointer-events-auto w-screen max-w-md transform transition duration-300 ease-in-out">
+                    <div class="flex h-full flex-col bg-white border-l border-coffee-200 soft-shadow">
+                        <!-- Drawer Title / Close header -->
+                        <div class="px-6 py-6 border-b border-coffee-100 flex items-center justify-between">
+                            <h2 class="font-serif text-lg font-bold text-coffee-950">Кошик замовлення</h2>
+                            <button onclick="toggleCartDrawer()" class="text-coffee-500 hover:text-coffee-900 transition-colors">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Product item storage drawer body -->
+                        <div id="cart-items-container" class="flex-1 overflow-y-auto px-6 py-4 divide-y divide-coffee-50">
+                            <!-- Items auto-load dynamically -->
+                        </div>
+
+                        <!-- Drawer Actions Summary Footer -->
+                        <div class="border-t border-coffee-100 px-6 py-6 bg-coffee-50 space-y-4">
+                            <div class="flex justify-between text-base font-bold text-coffee-950">
+                                <span>Загальна сума:</span>
+                                <span id="cart-total-price">0 UAH</span>
+                            </div>
+                            <p class="text-[11px] text-coffee-600 font-light leading-relaxed">Ціна доставки не включена у вартість та розраховується перевізником окремо.</p>
+                            <button onclick="openCheckoutModal()" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white text-xs uppercase tracking-widest rounded-xl font-bold transition-colors">
+                                Оформити покупку
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL: CHECKOUT PROCESS -->
+    <div id="modal-checkout" class="fixed inset-0 bg-coffee-950/40 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white max-w-lg w-full mx-4 rounded-3xl border border-coffee-200 p-8 soft-shadow relative transition-transform duration-300 scale-95 max-h-[90vh] overflow-y-auto">
+            <button onclick="closeCheckoutModal()" class="absolute top-5 right-5 text-coffee-400 hover:text-coffee-900 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <h2 class="font-serif text-2xl font-bold text-coffee-950 mb-6 text-center">Оформлення доставки</h2>
+
+            <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" class="space-y-6">
+                <!-- User details -->
+                <div>
+                    <h3 class="text-xs uppercase tracking-wider text-coffee-800 font-bold mb-3 pb-1.5 border-b border-coffee-100">Дані одержувача</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] uppercase text-coffee-600 font-semibold mb-1">Повне ім'я отримувача</label>
+                            <input type="text" id="checkout-name" required class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200/50 rounded-xl text-xs text-coffee-950 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-coffee-600 font-semibold mb-1">Мобільний телефон</label>
+                            <input type="tel" id="checkout-phone" required class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200/50 rounded-xl text-xs text-coffee-950 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shipping choice -->
+                <div>
+                    <h3 class="text-xs uppercase tracking-wider text-coffee-800 font-bold mb-3 pb-1.5 border-b border-coffee-100">Спосіб відправки</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <label class="flex flex-col items-center justify-center p-3 border border-coffee-200 rounded-xl cursor-pointer bg-coffee-50/50 hover:bg-coffee-100/50 transition-colors">
+                            <input type="radio" name="shipping-method" value="Nova Poshta" checked class="accent-coffee-800 mb-2">
+                            <span class="text-xs font-semibold text-coffee-900">Нова Пошта</span>
+                        </label>
+                        <label class="flex flex-col items-center justify-center p-3 border border-coffee-200 rounded-xl cursor-pointer bg-coffee-50/50 hover:bg-coffee-100/50 transition-colors">
+                            <input type="radio" name="shipping-method" value="Ukrposhta" class="accent-coffee-800 mb-2">
+                            <span class="text-xs font-semibold text-coffee-900">Укрпошта</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase text-coffee-600 font-semibold mb-1">Місто та номер відділення зв'язку</label>
+                        <input type="text" id="checkout-address" required placeholder="Відділення №15, м. Львів" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200/50 rounded-xl text-xs text-coffee-950 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Safe transfer info & Card placeholder message -->
+                <div class="p-4 bg-coffee-50 rounded-2xl border border-coffee-200/50 text-[11px] text-coffee-800 space-y-2">
+                    <span class="font-bold text-coffee-950 block text-xs">Прямий розрахунок на карту банківської установи:</span>
+                    <p class="font-light leading-relaxed">
+                        Для забезпечення високого ступеня безпеки та уникнення шахрайства, реквізити прямого платежу надсилаються особисто менеджером.
+                    </p>
+                    <p class="italic font-medium text-coffee-700 bg-coffee-100/50 p-2 rounded-lg border border-coffee-200/30">
+                        * Менеджер надішле реквізити банківської картки для оплати у повідомленні на вказаний номер телефону після підтвердження замовлення.
+                    </p>
+                </div>
+
+                <!-- Display pricing parameters -->
+                <div class="flex justify-between items-center text-sm font-bold text-coffee-950 pt-3 border-t border-coffee-100">
+                    <span>Разом до сплати:</span>
+                    <span id="checkout-summary-price">0 UAH</span>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white text-xs uppercase tracking-widest rounded-xl font-bold transition-colors">
+                    Підтвердити замовлення
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL: ORDER THANKS / PAYMENT STATUS SUCCESS -->
+    <div id="modal-thankyou" class="fixed inset-0 bg-coffee-950/40 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white max-w-md w-full mx-4 rounded-3xl border border-coffee-200 p-8 text-center soft-shadow relative transition-transform duration-300 scale-95">
+            <div class="w-16 h-16 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+            </div>
+            <h2 class="font-serif text-2xl font-bold text-coffee-950 mb-3">Дякуємо за замовлення!</h2>
+            <p class="text-xs text-coffee-700 leading-relaxed max-w-sm mx-auto mb-6">
+                Ваша заявка успішно зареєстрована. Наш менеджер вже виконує перевірку оплати та комплектує посилку до відправлення. Очікуйте SMS-повідомлення найближчим часом.
+            </p>
+            <button onclick="closeThankYouModal()" class="px-8 py-3 bg-coffee-900 text-white text-xs tracking-widest rounded-full font-bold hover:bg-coffee-800 transition-colors">
+                ПОВЕРНУТИСЬ ДО ПОКУПОК
+            </button>
+        </div>
+    </div>
+
+
+    <!-- APPLICATION INTERACTION CONTROLLERS (JS) -->
+    <script>
+        // --- INVENTORY INITIALIZATION DATABASE (saved inside localStorage) ---
+        const defaultProducts = [
+            {
+                id: "p1",
+                name: "Професійний Карбоновий Спінінг Shchedryk-Carbon Pro",
+                price: 1850,
+                category: "Рибальські пристосування",
+                image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&q=80&w=400",
+                status: "instock"
+            },
+            {
+                id: "p2",
+                name: "Екологічний Гіпоалергенний Концентрат для Пралки PureHome",
+                price: 380,
+                category: "Побутова хімія",
+                image: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&q=80&w=400",
+                status: "instock"
+            },
+            {
+                id: "p3",
+                name: "Портативна Кавомашина Retro-Espresso Maker",
+                price: 2450,
+                category: "Побутова техніка",
+                image: "https://images.unsplash.com/photo-1517256064527-09c53b2d0bc6?auto=format&fit=crop&q=80&w=400",
+                status: "lowstock"
+            },
+            {
+                id: "p4",
+                name: "Ультрасучасні Навушники Shchedryk Studio Sound II",
+                price: 3200,
+                category: "Електроприлади",
+                image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=400",
+                status: "instock"
+            },
+            {
+                id: "p5",
+                name: "Лляна Екологічна Куртка Оверсайз Вільний Крій",
+                price: 1950,
+                category: "Одяг",
+                image: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&q=80&w=400",
+                status: "instock"
+            },
+            {
+                id: "p6",
+                name: "Набір Поплавків з Флуоресцентним Напиленням 10 шт",
+                price: 280,
+                category: "Рибальські пристосування",
+                image: "https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&q=80&w=400",
+                status: "lowstock"
+            },
+            {
+                id: "p7",
+                name: "Органічний Засіб для Блиску Поверхонь та Кухні Citrus",
+                price: 195,
+                category: "Побутова хімія",
+                image: "https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&q=80&w=400",
+                status: "instock"
+            },
+            {
+                id: "p8",
+                name: "Мінімалістична Настільна Індукційна Плитка Touch-100",
+                price: 1680,
+                category: "Побутова техніка",
+                image: "https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?auto=format&fit=crop&q=80&w=400",
+                status: "instock"
+            }
+        ];
+
+        // Ensure database exist in localStorage
+        if (!localStorage.getItem('shchedryk_products')) {
+            localStorage.setItem('shchedryk_products', JSON.stringify(defaultProducts));
+        }
+
+        let products = JSON.parse(localStorage.getItem('shchedryk_products'));
+        let cart = JSON.parse(localStorage.getItem('shchedryk_cart')) || [];
+        let orders = JSON.parse(localStorage.getItem('shchedryk_orders')) || [];
+        
+        // Setup initial default users if empty
+        if (!localStorage.getItem('shchedryk_users')) {
+            localStorage.setItem('shchedryk_users', JSON.stringify([]));
+        }
+        let currentUser = JSON.parse(localStorage.getItem('shchedryk_current_user')) || null;
+
+
+        // --- TOAST NOTIFICATIONS (No standard browser alerts used) ---
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            // Layout styling
+            toast.className = `flex items-center gap-3 px-5 py-4 rounded-2xl border text-xs font-bold tracking-wide soft-shadow transition-all duration-300 transform translate-y-5 opacity-0`;
+            
+            if (type === "success") {
+                toast.classList.add('bg-white', 'text-coffee-900', 'border-coffee-200');
+                toast.innerHTML = `<span class="text-green-600 text-sm">✓</span> <span>${message}</span>`;
+            } else if (type === "error") {
+                toast.classList.add('bg-red-50', 'text-red-900', 'border-red-200');
+                toast.innerHTML = `<span class="text-red-600 text-sm">⚠</span> <span>${message}</span>`;
+            } else {
+                toast.classList.add('bg-white', 'text-coffee-900', 'border-coffee-200');
+                toast.innerHTML = `<span>${message}</span>`;
+            }
+
+            container.appendChild(toast);
+
+            // Trigger animation
+            setTimeout(() => {
+                toast.classList.remove('translate-y-5', 'opacity-0');
+            }, 50);
+
+            // Auto dismiss toast after 3 seconds
+            setTimeout(() => {
+                toast.classList.add('translate-y-5', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+
+        // --- MULTIPAGE APPLICATION HASH-ROUTER ---
+        function navigateTo(hash) {
+            // Set current hash manually if needed
+            window.location.hash = hash;
+            
+            // Hide all routing pages
+            document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+
+            // Reset selected category in navigation dropdown links style if needed
+            
+            if (hash === '#/' || hash === '') {
+                document.getElementById('view-home').classList.remove('hidden');
+                renderFeaturedProducts();
+                window.scrollTo(0, 0);
+            } else if (hash.startsWith('#/catalog')) {
+                document.getElementById('view-catalog').classList.remove('hidden');
+                
+                // Read Category filter parameters from URL Query representation
+                const params = new URLSearchParams(window.location.hash.split('?')[1] || "");
+                const catParam = params.get('category');
+                
+                renderCategoryFilters(catParam || 'all');
+                renderCatalogProducts(catParam || 'all');
+                window.scrollTo(0, 0);
+            } else if (hash === '#/admin-dashboard') {
+                // Secure path redirection logic
+                const isAuthorized = localStorage.getItem('shchedryk_admin_authenticated') === 'true';
+                if (!isAuthorized) {
+                    // Fallback to Home and request code
+                    navigateTo('#/');
+                    requestAdminAccess();
+                } else {
+                    document.getElementById('view-admin').classList.remove('hidden');
+                    renderAdminPanel();
+                    window.scrollTo(0, 0);
+                }
+            } else {
+                // Fallback route 
+                document.getElementById('view-home').classList.remove('hidden');
+                renderFeaturedProducts();
+            }
+        }
+
+        // Catch navigation changes
+        window.addEventListener('hashchange', () => navigateTo(window.location.hash));
+        // Run on initial load
+        window.addEventListener('DOMContentLoaded', () => {
+            updateCartBadge();
+            updateAuthStatusUI();
+            navigateTo(window.location.hash || '#/');
+        });
+
+
+        // --- USER ACCOUNT / AUTH SYSTEM ---
+        function updateAuthStatusUI() {
+            const statusLabel = document.getElementById('user-nav-status');
+            if (currentUser) {
+                statusLabel.innerText = `Вітаємо, ${currentUser.name}!`;
+                statusLabel.classList.remove('hidden');
+            } else {
+                statusLabel.innerText = `Гість`;
+                statusLabel.classList.add('hidden');
+            }
+        }
+
+        function toggleAuthModal() {
+            const modal = document.getElementById('modal-auth');
+            const inner = modal.querySelector('div');
+            
+            if (currentUser) {
+                // If logged in - clicking icon acts as Log Out trigger beautifully
+                currentUser = null;
+                localStorage.removeItem('shchedryk_current_user');
+                showToast("Ви вийшли з особистого кабінету");
+                updateAuthStatusUI();
+                return;
+            }
+
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    inner.classList.remove('scale-95');
+                }, 50);
+            } else {
+                modal.classList.add('opacity-0');
+                inner.classList.add('scale-95');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const btnLogin = document.getElementById('tab-login');
+            const btnReg = document.getElementById('tab-register');
+            const formLogin = document.getElementById('form-login');
+            const formReg = document.getElementById('form-register');
+
+            if (tab === 'login') {
+                btnLogin.className = "flex-1 pb-3 text-center text-xs font-bold tracking-widest border-b-2 border-coffee-900 text-coffee-900 transition-all";
+                btnReg.className = "flex-1 pb-3 text-center text-xs font-bold tracking-widest border-b-2 border-transparent text-coffee-400 hover:text-coffee-700 transition-all";
+                formLogin.classList.remove('hidden');
+                formReg.classList.add('hidden');
+            } else {
+                btnReg.className = "flex-1 pb-3 text-center text-xs font-bold tracking-widest border-b-2 border-coffee-900 text-coffee-900 transition-all";
+                btnLogin.className = "flex-1 pb-3 text-center text-xs font-bold tracking-widest border-b-2 border-transparent text-coffee-400 hover:text-coffee-700 transition-all";
+                formReg.classList.remove('hidden');
+                formLogin.classList.add('hidden');
+            }
+        }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-password').value;
+
+            const registeredUsers = JSON.parse(localStorage.getItem('shchedryk_users')) || [];
+            const user = registeredUsers.find(u => u.email === email && u.password === pass);
+
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('shchedryk_current_user', JSON.stringify(user));
+                showToast(`Успішний вхід! Вітаємо, ${user.name}`);
+                updateAuthStatusUI();
+                toggleAuthModal();
+                
+                // Pre-fill checkout fields if they are currently buying
+                const checkName = document.getElementById('checkout-name');
+                const checkPhone = document.getElementById('checkout-phone');
+                if (checkName) checkName.value = user.name;
+                if (checkPhone) checkPhone.value = user.phone;
+            } else {
+                showToast("Невірний email або пароль", "error");
+            }
+        }
+
+        function handleRegisterSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const pass = document.getElementById('reg-password').value;
+
+            const registeredUsers = JSON.parse(localStorage.getItem('shchedryk_users')) || [];
+            
+            if (registeredUsers.some(u => u.email === email)) {
+                showToast("Користувач з такою поштою вже зареєстрований", "error");
+                return;
+            }
+
+            const newUser = { name, phone, email, password: pass };
+            registeredUsers.push(newUser);
+            localStorage.setItem('shchedryk_users', JSON.stringify(registeredUsers));
+
+            currentUser = newUser;
+            localStorage.setItem('shchedryk_current_user', JSON.stringify(newUser));
+
+            showToast("Обліковий запис створено!");
+            updateAuthStatusUI();
+            toggleAuthModal();
+        }
+
+
+        // --- DYNAMIC STORE CATALOG / HOME RENDERERS ---
+        function createProductCard(prod) {
+            const statusBadge = prod.status === 'instock' 
+                ? `<span class="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200"><span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> В наявності</span>`
+                : `<span class="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200"><span class="w-1.5 h-1.5 bg-amber-500 rounded-full"></span> Закінчується</span>`;
+
+            return `
+                <div class="bg-white rounded-3xl border border-coffee-200/60 p-4 transition-all duration-300 soft-shadow-hover flex flex-col justify-between group">
+                    <div class="relative rounded-2xl overflow-hidden bg-coffee-100 aspect-square mb-4">
+                        <img src="${prod.image || 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&q=80&w=400'}" alt="${prod.name}" class="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-3 left-3 flex flex-col gap-1.5">
+                            <span class="text-[9px] font-bold uppercase tracking-widest bg-coffee-900 text-white px-2.5 py-1 rounded-full">${prod.category}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <div class="flex-grow flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-serif text-sm font-bold text-coffee-950 line-clamp-2 leading-snug group-hover:text-coffee-700 transition-colors mb-2">${prod.name}</h3>
+                        </div>
+                        <div class="pt-4 mt-auto border-t border-coffee-100/60 flex items-center justify-between">
+                            <span class="text-sm font-bold tracking-tight text-coffee-950">${prod.price} UAH</span>
+                            <button onclick="addToCart('${prod.id}')" class="px-4 py-2 bg-coffee-50 hover:bg-coffee-900 text-coffee-900 hover:text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                                </svg>
+                                Купити
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFeaturedProducts() {
+            const container = document.getElementById('home-featured-products');
+            if (!container) return;
+
+            // Pick first 4 products
+            const featuredList = products.slice(0, 4);
+            container.innerHTML = featuredList.map(p => createProductCard(p)).join('');
+        }
+
+        function filterByCategoryNav(catName) {
+            navigateTo(`#/catalog?category=${encodeURIComponent(catName)}`);
+        }
+
+        function renderCategoryFilters(selectedCat) {
+            const container = document.getElementById('category-filters');
+            if (!container) return;
+
+            const categoriesList = [
+                'all',
+                'Рибальські пристосування',
+                'Побутова хімія',
+                'Побутова техніка',
+                'Електроприлади',
+                'Одяг'
+            ];
+
+            container.innerHTML = categoriesList.map(cat => {
+                const label = cat === 'all' ? 'Усі товари' : cat;
+                const activeClass = selectedCat === cat 
+                    ? 'bg-coffee-900 text-white' 
+                    : 'bg-white text-coffee-800 hover:bg-coffee-100/50 border border-coffee-200/50';
+
+                return `
+                    <button onclick="filterByCategoryNav('${cat}')" class="px-4 py-2 text-xs font-bold tracking-wide rounded-full transition-all ${activeClass}">
+                        ${label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderCatalogProducts(categoryFilter) {
+            const container = document.getElementById('catalog-products');
+            if (!container) return;
+
+            let filtered = products;
+            if (categoryFilter && categoryFilter !== 'all') {
+                filtered = products.filter(p => p.category === categoryFilter);
+            }
+
+            // Real-time keyword filter if any
+            const searchVal = document.getElementById('catalog-search').value.toLowerCase().trim();
+            if (searchVal) {
+                filtered = filtered.filter(p => p.name.toLowerCase().includes(searchVal));
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-20 text-center">
+                        <span class="text-3xl block mb-2">🔍</span>
+                        <p class="text-sm font-semibold text-coffee-600">На жаль, за вашим запитом нічого не знайдено.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => createProductCard(p)).join('');
+        }
+
+        function filterProducts() {
+            // Read active filter
+            const params = new URLSearchParams(window.location.hash.split('?')[1] || "");
+            const catParam = params.get('category') || 'all';
+            renderCatalogProducts(catParam);
+        }
+
+
+        // --- REALTIME SHOPPING CART LOGIC ---
+        function updateCartBadge() {
+            const badge = document.getElementById('cart-badge');
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+            if (totalItems > 0) {
+                badge.innerText = totalItems;
+                badge.classList.remove('hidden');
+                
+                // Live cart dynamic bounce logic
+                const cartBtn = document.getElementById('cart-btn');
+                cartBtn.classList.add('bounce-active');
+                setTimeout(() => {
+                    cartBtn.classList.remove('bounce-active');
+                }, 400);
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function toggleCartDrawer() {
+            const drawer = document.getElementById('drawer-cart');
+            const innerPanel = drawer.querySelector('.pointer-events-auto');
+
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                renderCartItems();
+                setTimeout(() => {
+                    innerPanel.classList.remove('translate-x-full');
+                }, 50);
+            } else {
+                innerPanel.classList.add('translate-x-full');
+                setTimeout(() => {
+                    drawer.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function addToCart(prodId) {
+            const product = products.find(p => p.id === prodId);
+            if (!product) {
+                showToast("Товар не знайдено", "error");
+                return;
+            }
+
+            const existingItem = cart.find(item => item.id === prodId);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    image: product.image,
+                    category: product.category,
+                    quantity: 1
+                });
+            }
+
+            localStorage.setItem('shchedryk_cart', JSON.stringify(cart));
+            updateCartBadge();
+            showToast(`«${product.name.substring(0, 20)}...» успішно додано до кошика!`);
+        }
+
+        function changeCartQuantity(prodId, diff) {
+            const item = cart.find(i => i.id === prodId);
+            if (!item) return;
+
+            item.quantity += diff;
+            if (item.quantity <= 0) {
+                cart = cart.filter(i => i.id !== prodId);
+                showToast("Товар вилучено з кошика");
+            }
+
+            localStorage.setItem('shchedryk_cart', JSON.stringify(cart));
+            updateCartBadge();
+            renderCartItems();
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cart-items-container');
+            const totalPriceEl = document.getElementById('cart-total-price');
+            
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="py-20 text-center text-coffee-500">
+                        <span class="text-4xl block mb-4">🛒</span>
+                        <p class="text-xs tracking-wider uppercase font-bold">Кошик порожній</p>
+                    </div>
+                `;
+                totalPriceEl.innerText = "0 UAH";
+                return;
+            }
+
+            container.innerHTML = cart.map(item => `
+                <div class="py-4 flex items-center justify-between gap-4">
+                    <img src="${item.image}" alt="${item.name}" class="w-12 h-12 object-cover rounded-xl bg-coffee-100 flex-shrink-0">
+                    <div class="flex-grow">
+                        <h4 class="text-xs font-bold text-coffee-950 line-clamp-1 leading-snug">${item.name}</h4>
+                        <span class="text-[10px] text-coffee-600 block mt-0.5">${item.price} UAH</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="changeCartQuantity('${item.id}', -1)" class="w-6 h-6 bg-coffee-100 hover:bg-coffee-200 text-coffee-900 rounded-full flex items-center justify-center font-bold text-xs transition-colors">-</button>
+                        <span class="text-xs font-bold w-4 text-center">${item.quantity}</span>
+                        <button onclick="changeCartQuantity('${item.id}', 1)" class="w-6 h-6 bg-coffee-100 hover:bg-coffee-200 text-coffee-900 rounded-full flex items-center justify-center font-bold text-xs transition-colors">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const sum = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+            totalPriceEl.innerText = `${sum} UAH`;
+        }
+
+
+        // --- CHECKOUT PROCESS MODALS & ORDER CREATION ---
+        function openCheckoutModal() {
+            if (cart.length === 0) {
+                showToast("Додайте товари до кошика перед замовленням", "error");
+                return;
+            }
+
+            // User must be authenticated to check out
+            if (!currentUser) {
+                showToast("Будь ласка, увійдіть у свій аккаунт або зареєструйтесь для здійснення замовлення", "error");
+                toggleCartDrawer();
+                toggleAuthModal();
+                return;
+            }
+
+            // Populate fields if possible
+            document.getElementById('checkout-name').value = currentUser.name || '';
+            document.getElementById('checkout-phone').value = currentUser.phone || '';
+
+            toggleCartDrawer(); // Close the drawer safely
+            
+            const modal = document.getElementById('modal-checkout');
+            const inner = modal.querySelector('div');
+            
+            // Calculate final checkout prices inside modal dynamic updates
+            const sum = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+            document.getElementById('checkout-summary-price').innerText = `${sum} UAH`;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                inner.classList.remove('scale-95');
+            }, 50);
+        }
+
+        function closeCheckoutModal() {
+            const modal = document.getElementById('modal-checkout');
+            const inner = modal.querySelector('div');
+
+            modal.classList.add('opacity-0');
+            inner.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function handleCheckoutSubmit(e) {
+            e.preventDefault();
+
+            const clientName = document.getElementById('checkout-name').value.trim();
+            const clientPhone = document.getElementById('checkout-phone').value.trim();
+            const shippingType = document.querySelector('input[name="shipping-method"]:checked').value;
+            const address = document.getElementById('checkout-address').value.trim();
+            const sum = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+
+            // Construct order object instance
+            const newOrder = {
+                id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
+                clientName,
+                clientPhone,
+                shippingType,
+                address,
+                items: [...cart],
+                totalAmount: sum,
+                date: new Date().toLocaleDateString('uk-UA') + " " + new Date().toLocaleTimeString('uk-UA', {hour: '2-digit', minute:'2-digit'})
+            };
+
+            orders.unshift(newOrder);
+            localStorage.setItem('shchedryk_orders', JSON.stringify(orders));
+
+            // Flush cart state upon success
+            cart = [];
+            localStorage.setItem('shchedryk_cart', JSON.stringify(cart));
+            updateCartBadge();
+
+            // Transition from Checkout form to Thank You success modal
+            closeCheckoutModal();
+            setTimeout(() => {
+                openThankYouModal();
+            }, 400);
+        }
+
+        function openThankYouModal() {
+            const modal = document.getElementById('modal-thankyou');
+            const inner = modal.querySelector('div');
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                inner.classList.remove('scale-95');
+            }, 50);
+        }
+
+        function closeThankYouModal() {
+            const modal = document.getElementById('modal-thankyou');
+            const inner = modal.querySelector('div');
+
+            modal.classList.add('opacity-0');
+            inner.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                navigateTo('#/');
+            }, 300);
+        }
+
+        // --- CONTACT CUSTOMER FORM SUBMISSIONS ---
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            const cName = document.getElementById('contact-name').value.trim();
+            const cPhone = document.getElementById('contact-phone').value.trim();
+            const cMessage = document.getElementById('contact-message').value.trim();
+
+            showToast("Дякуємо! Наш фахівець зв'яжеться з вами за вказаним номером телефону.");
+            document.getElementById('contact-form').reset();
+        }
+
+
+        // --- SECURE ADMINISTRATIVE PANEL (CODE: 5993) ---
+        function requestAdminAccess() {
+            const codeInput = prompt("Будь ласка, введіть таємний код доступу для входу в панель:");
+            if (codeInput === "5993") {
+                localStorage.setItem('shchedryk_admin_authenticated', 'true');
+                showToast("Доступ дозволено! Вітаємо в системі управління.");
+                navigateTo('#/admin-dashboard');
+            } else if (codeInput !== null) {
+                showToast("Невірний код доступу. Вхід заблоковано.", "error");
+            }
+        }
+
+        function logoutAdmin() {
+            localStorage.removeItem('shchedryk_admin_authenticated');
+            showToast("Ви вийшли з панелі адміністратора");
+            navigateTo('#/');
+        }
+
+        // Render dynamic tables inside admin panel
+        function renderAdminPanel() {
+            renderAdminProductsTable();
+            renderAdminOrdersTable();
+        }
+
+        function renderAdminProductsTable() {
+            const tableBody = document.getElementById('admin-products-table');
+            if (!tableBody) return;
+
+            tableBody.innerHTML = products.map(p => {
+                const badgeColor = p.status === 'instock' ? 'bg-green-500' : 'bg-amber-500';
+                const statusLabel = p.status === 'instock' ? 'В наявності' : 'Закінчується';
+
+                return `
+                    <tr class="hover:bg-coffee-50/50 transition-colors">
+                        <td class="py-3 px-2">
+                            <img src="${p.image}" alt="" class="w-8 h-8 object-cover rounded-lg bg-coffee-100">
+                        </td>
+                        <td class="py-3 px-2">
+                            <span class="font-bold block text-coffee-950">${p.name}</span>
+                            <span class="text-[10px] text-coffee-500 block">${p.category}</span>
+                        </td>
+                        <td class="py-3 px-2">
+                            <button onclick="toggleProductStatus('${p.id}')" class="inline-flex items-center gap-1 text-[10px] font-bold text-coffee-800 bg-coffee-100/60 hover:bg-coffee-200/50 px-2 py-1 rounded border border-coffee-200/40">
+                                <span class="w-2 h-2 rounded-full ${badgeColor}"></span>
+                                ${statusLabel}
+                            </button>
+                        </td>
+                        <td class="py-3 px-2">
+                            <div class="flex items-center gap-1">
+                                <input type="number" value="${p.price}" onchange="changeProductPrice('${p.id}', this.value)" class="w-20 px-1.5 py-1 bg-coffee-50 border border-coffee-200 rounded text-center text-xs text-coffee-950 focus:outline-none focus:border-coffee-500">
+                                <span class="text-[10px] text-coffee-500">UAH</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-2 text-right">
+                            <button onclick="deleteProduct('${p.id}')" class="text-xs text-red-600 hover:text-red-900 font-semibold px-2 py-1 hover:bg-red-50 rounded">
+                                Видалити
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderAdminOrdersTable() {
+            const tableBody = document.getElementById('admin-orders-table');
+            if (!tableBody) return;
+
+            if (orders.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-coffee-500 text-xs">Немає зареєстрованих замовлень.</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = orders.map(o => {
+                const itemsList = o.items.map(i => `${i.name} (x${i.quantity})`).join(', ');
+                return `
+                    <tr class="hover:bg-coffee-50/50 transition-colors">
+                        <td class="py-3 px-2">
+                            <span class="font-bold text-coffee-950 block">${o.clientName}</span>
+                            <span class="text-[10px] text-coffee-500">${o.date}</span>
+                        </td>
+                        <td class="py-3 px-2 font-mono">${o.clientPhone}</td>
+                        <td class="py-3 px-2">
+                            <span class="text-xs text-coffee-700 font-medium block">${o.shippingType}</span>
+                            <span class="text-[10px] text-coffee-500 block max-w-[150px] truncate" title="${o.address}">${o.address}</span>
+                        </td>
+                        <td class="py-3 px-2">
+                            <span class="text-xs font-semibold text-coffee-900 block max-w-[180px] truncate" title="${itemsList}">${itemsList}</span>
+                            <span class="text-[10px] text-coffee-500 block">${o.totalAmount} UAH</span>
+                        </td>
+                        <td class="py-3 px-2 text-right">
+                            <span class="inline-flex text-[9px] font-bold tracking-wider uppercase bg-green-50 text-green-700 px-2 py-0.5 rounded border border-green-200">Перевіряється</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Add dynamic elements submit logic
+        function handleAddProductSubmit(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('admin-new-name').value.trim();
+            const category = document.getElementById('admin-new-category').value;
+            const price = parseInt(document.getElementById('admin-new-price').value);
+            const status = document.getElementById('admin-new-status').value;
+            let image = document.getElementById('admin-new-image').value.trim();
+
+            if (!image) {
+                // Use category fallback standard illustrations if image link not provided
+                image = "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&q=80&w=400";
+            }
+
+            const newProduct = {
+                id: "p" + (products.length + 1) + "_" + Date.now(),
+                name,
+                category,
+                price,
+                image,
+                status
+            };
+
+            products.push(newProduct);
+            localStorage.setItem('shchedryk_products', JSON.stringify(products));
+
+            showToast("Новий товар додано до каталогу!");
+            document.getElementById('add-product-form').reset();
+            renderAdminPanel();
+        }
+
+        function toggleProductStatus(prodId) {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+
+            prod.status = prod.status === 'instock' ? 'lowstock' : 'instock';
+            localStorage.setItem('shchedryk_products', JSON.stringify(products));
+            showToast("Статус наявності оновлено");
+            renderAdminPanel();
+        }
+
+        function changeProductPrice(prodId, newPrice) {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+
+            const parsedVal = parseInt(newPrice);
+            if (!isNaN(parsedVal) && parsedVal > 0) {
+                prod.price = parsedVal;
+                localStorage.setItem('shchedryk_products', JSON.stringify(products));
+                showToast(`Ціну на «${prod.name.substring(0, 15)}...» успішно змінено на ${parsedVal} UAH`);
+            } else {
+                showToast("Вкажіть коректну ціну товару", "error");
+            }
+            renderAdminPanel();
+        }
+
+        function deleteProduct(prodId) {
+            if (confirm("Ви дійсно хочете видалити цей товар з каталогу?")) {
+                products = products.filter(p => p.id !== prodId);
+                localStorage.setItem('shchedryk_products', JSON.stringify(products));
+                showToast("Товар назавжди вилучено з каталогу");
+                renderAdminPanel();
+            }
+        }
+    </script>
+</body>
+</html>
